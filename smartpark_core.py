@@ -130,14 +130,22 @@ class SmartParkModel:
                 "tile_p": tile_p, "boxes": boxes}
 
 
-def render_attention(img, tile_p, boxes, max_alpha=0.55):
-    """Red overlay on tiles with relatively high Kotor scores (visual aid only)."""
+def render_attention(img, tile_p, boxes, status=None, top_k=3, min_p=0.5, max_alpha=0.5):
+    """Highlight at most `top_k` tiles with a high Kotor probability (visual aid only).
+
+    Photos judged Bersih are returned without overlay, so the map never contradicts the status.
+    """
+    img = img.convert("RGB")
+    if status == "Bersih":
+        return img.copy()
     p = np.asarray(tile_p, dtype=float)
-    rel = (p - p.min()) / (p.max() - p.min() + 1e-9) if p.max() > 0.5 else np.zeros_like(p)
+    picked = [i for i in np.argsort(p)[::-1][:top_k] if p[i] >= min_p]
+    if not picked:
+        return img.copy()
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
-    for box, r in zip(boxes, rel):
-        if r > 0.35:
-            draw.rectangle(box, fill=(229, 72, 62, int(255 * max_alpha * r)),
-                           outline=(255, 120, 100, 255), width=max(2, img.width // 320))
+    width = max(3, img.width // 260)
+    for rank, i in enumerate(picked):
+        alpha = int(255 * max_alpha * (1 - 0.25 * rank))
+        draw.rectangle(boxes[i], fill=(210, 85, 63, alpha), outline=(210, 85, 63, 255), width=width)
     return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")

@@ -368,7 +368,7 @@ with tab_up:
             prog.progress((i - 1) / len(files), text=f"Menganalisis {f.name} ({i}/{len(files)}) — "
                           "pemuatan pertama model memerlukan ±30–60 detik")
             res = model.analyze(io.BytesIO(raw))
-            att = render_attention(res["image"], res["tile_p"], res["boxes"])
+            att = render_attention(res["image"], res["tile_p"], res["boxes"], status=res["status"])
             st.session_state.imgs[sha] = {"orig_b64": jpeg_b64(res["image"], 900),
                                           "map_b64": jpeg_b64(att, 900), "raw": raw, "name": f.name}
             st.session_state.rows.append({
@@ -398,7 +398,7 @@ with tab_up:
                 a.markdown(f"<div class='imgcard'><img src='data:image/jpeg;base64,{im['orig_b64']}'>"
                            f"<div class='cap'>Foto asli · {html.escape(r['File'])}</div></div>", unsafe_allow_html=True)
                 b.markdown(f"<div class='imgcard scan'><img src='data:image/jpeg;base64,{im['map_b64']}'>"
-                           f"<div class='cap'>Peta area yang memerlukan perhatian</div></div>", unsafe_allow_html=True)
+                           f"<div class='cap'>{'Tidak ada area yang ditandai — foto dinilai bersih' if r['Status'] == 'Bersih' else 'Peta area yang memerlukan perhatian (maks. 3 bagian)'}</div></div>", unsafe_allow_html=True)
                 with c:
                     md(f"{badge(r['Status'])} <span class='small'>&nbsp;{html.escape(zone_label(r['RTH_ID']))} · {r['Tanggal']}</span>")
                     g = go.Figure(go.Indicator(
